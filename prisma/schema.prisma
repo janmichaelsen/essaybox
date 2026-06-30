@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Canal {
+  id       Int     @id @default(autoincrement())
+  nombre   String  @db.VarChar(255)
+  urlCanal String? @map("url_canal") @db.VarChar(255)
+  videos   Video[]
+
+  @@map("canales")
+}
+
+model Formato {
+  id       Int     @id @default(autoincrement())
+  nombreEs String  @map("nombre_es") @db.VarChar(100)
+  nombreEn String  @map("nombre_en") @db.VarChar(100)
+  videos   Video[]
+
+  @@map("formatos")
+}
+
+model Tematica {
+  id             Int             @id @default(autoincrement())
+  nombreEs       String          @map("nombre_es") @db.VarChar(100)
+  nombreEn       String          @map("nombre_en") @db.VarChar(100)
+  videoTematicas VideoTematica[]
+
+  @@map("tematicas")
+}
+
+model Video {
+  id                   Int             @id @default(autoincrement())
+  canalId              Int?            @map("canal_id")
+  formatoId            Int?            @map("formato_id")
+  titulo               String          @db.VarChar(255)
+  urlVideo             String          @map("url_video") @db.VarChar(255)
+  duracion             Int?
+  fechaPublicacion     DateTime?       @map("fecha_publicacion") @db.Date
+  calificacionPromedio Decimal?        @default(0.00) @map("calificacion_promedio") @db.Decimal(3, 2)
+  totalResenas         Int?            @default(0) @map("total_resenas")
+  resenas              Resena[]
+  videoTematicas       VideoTematica[]
+  canal                Canal?          @relation(fields: [canalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  formato              Formato?        @relation(fields: [formatoId], references: [id], onUpdate: NoAction)
+
+  @@index([canalId], map: "idx_videos_canal")
+  @@index([formatoId], map: "idx_videos_formato")
+  @@index([calificacionPromedio(sort: Desc), totalResenas(sort: Desc)], map: "idx_videos_rendimiento")
+  @@map("videos")
+}
+
+model VideoTematica {
+  videoId    Int      @map("video_id")
+  tematicaId Int      @map("tematica_id")
+  tematica   Tematica @relation(fields: [tematicaId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  video      Video    @relation(fields: [videoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([videoId, tematicaId])
+  @@map("video_tematicas")
+}
+
+model Usuario {
+  id       Int      @id @default(autoincrement())
+  username String   @unique @db.VarChar(50)
+  email    String   @unique @db.VarChar(100)
+  resenas  Resena[]
+
+  @@map("usuarios")
+}
+
+model Resena {
+  id            Int       @id @default(autoincrement())
+  usuarioId     Int?      @map("usuario_id")
+  videoId       Int?      @map("video_id")
+  calificacion  Int
+  comentario    String?
+  fechaCreacion DateTime? @default(now()) @map("fecha_creacion") @db.Timestamp(6)
+  fechaEdicion  DateTime? @map("fecha_edicion") @db.Timestamp(6)
+  usuario       Usuario?  @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  video         Video?    @relation(fields: [videoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([usuarioId, videoId], map: "un_voto_por_usuario")
+  @@map("resenas")
+}
